@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>[hidden]{display:none!important}</style>
+<title>FocusFlow</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;600;700&display=swap">
+<style>/* Layout: side rail (desktop) / bottom bar (phone); the "day ruler" shows today's time budget */
+:root{--bg:#eef1f6;--surface:#fff;--ink:#18213a;--muted:#566079;--line:#d6dce8;--accent:#2f4bd8;--on:#fff;--mark:#ffd45c;--good:#19724a;--bad:#b3362c;
+--c0:#3457d5;--c1:#0f8a72;--c2:#c2571b;--c3:#9a3fb0;--c4:#b52d55;--c5:#6b7a14;
+--head:'Bricolage Grotesque',system-ui,sans-serif;--body:'Figtree',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1424;--surface:#182036;--ink:#e8ecf7;--muted:#a3adc6;--line:#2c3654;--accent:#93a6ff;--on:#0f1424;--mark:#8a6d12;--good:#63d3a0;--bad:#ff948a;--c0:#8ba2ff;--c1:#4fd1b5;--c2:#ff9e63;--c3:#d68ae8;--c4:#ff86a8;--c5:#c4d35a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1424;--surface:#182036;--ink:#e8ecf7;--muted:#a3adc6;--line:#2c3654;--accent:#93a6ff;--on:#0f1424;--mark:#8a6d12;--good:#63d3a0;--bad:#ff948a;--c0:#8ba2ff;--c1:#4fd1b5;--c2:#ff9e63;--c3:#d68ae8;--c4:#ff86a8;--c5:#c4d35a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body)}
+h1,h2,h3{font-family:var(--head);line-height:1.15;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);letter-spacing:-.02em}h2{font-size:1.2rem}h3{font-size:1rem}p{margin:0}
+.muted{color:var(--muted)}.small{font-size:.875rem}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:600}
+button:hover{border-color:var(--accent)}button:disabled{opacity:.5;cursor:not-allowed}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on)}
+button.link{border:0;background:none;color:var(--accent);padding:0 8px}
+button.danger{color:var(--bad)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+textarea{min-height:96px}input[type=checkbox]{width:auto;min-height:0}
+label{display:grid;gap:4px;font-weight:600;font-size:.9rem;min-width:0}
+.shell{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 96px}
+nav{position:fixed;z-index:5;left:0;right:0;bottom:0;display:flex;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+nav a{flex:1;text-align:center;padding:10px 2px;border-radius:8px;text-decoration:none;color:var(--muted);font-weight:600;font-size:.82rem}
+nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
+.brand{display:none;font:700 1.35rem var(--head);padding:0 10px 18px}
+@media(min-width:820px){nav{top:0;right:auto;width:200px;flex-direction:column;gap:4px;border:0;border-right:1px solid var(--line);padding:calc(24px + env(safe-area-inset-top,0px)) 12px 12px}nav a{flex:0;text-align:left;padding:11px 12px;font-size:.95rem}.brand{display:block}.shell.withnav{margin-left:200px;padding-block:32px;padding-left:32px;padding-right:32px}}
+main{display:grid;gap:28px;animation:in .25s ease}
+@keyframes in{from{transform:translateY(5px)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+section{display:grid;gap:12px;min-width:0;align-content:start}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.between{justify-content:space-between}
+.cols{display:grid;gap:28px}@media(min-width:960px){.cols{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}}
+.fields{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;min-width:0}
+.ruler{display:flex;height:22px;border-radius:6px;overflow:hidden;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 10%),var(--surface);border:1px solid var(--line)}
+.ruler i{display:block;background:var(--c);border-right:2px solid var(--surface)}.ruler i.todo{opacity:.4}
+.stats{display:flex;flex-wrap:wrap;gap:12px 32px}.stats b{display:block;font:700 1.6rem var(--head);font-variant-numeric:tabular-nums}
+ul.list{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.list>li{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}.list>li:first-child{border:0}
+.grow{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.dot{width:12px;height:12px;border-radius:3px;background:var(--c);flex:none}
+.check{width:44px;padding:0;border-radius:50%;font-size:1.2rem}.check[aria-pressed=true]{background:var(--good);border-color:var(--good);color:var(--surface)}
+.done .title{text-decoration:line-through;color:var(--muted)}
+.tag{display:inline-block;font-size:.75rem;font-weight:600;padding:1px 8px;border-radius:99px;border:1px solid currentColor;color:var(--muted)}
+.tag.bad{color:var(--bad)}.tag.good{color:var(--good)}.tag.rev{background:var(--mark);color:var(--ink);border-color:transparent}
+.break{justify-content:center;color:var(--muted);font-size:.8rem;padding-block:2px!important}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--c,var(--accent))}
+.empty{border:2px dashed var(--line);border-radius:14px;padding:28px 18px;display:grid;gap:10px;justify-items:start}
+.notice{border:1px solid var(--bad);border-radius:12px;padding:12px 14px;background:var(--surface)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal span{text-align:center;font-size:.75rem;color:var(--muted)}
+.cal button{min-height:64px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;font-size:.85rem}
+.cal button.out{opacity:.5}.cal button.today{border:2px solid var(--ink)}.cal button[aria-pressed=true]{background:var(--mark)}
+.cal small{font-size:.65rem;line-height:1.2;font-weight:600}.good{color:var(--good)}.bad{color:var(--bad)}.acc{color:var(--accent)}
+.chart{display:flex;gap:6px;align-items:end;height:170px}
+.chart>div{flex:1;min-width:0;display:grid;grid-template-rows:auto 120px auto;gap:4px;text-align:center;font-size:.72rem;font-variant-numeric:tabular-nums}
+.chart .col{position:relative;border-bottom:2px solid var(--line)}.chart .col i{position:absolute;bottom:0;left:15%;right:15%;border-radius:4px 4px 0 0}
+.chart .col i.p{border:2px dashed var(--muted);border-bottom:0}.chart .col i.d{background:var(--accent)}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);width:min(480px,calc(100% - 32px));max-height:90%;padding:20px;overflow:auto}
+dialog::backdrop{background:#0008}dialog form{display:grid;gap:14px}
+.error{color:var(--bad);font-weight:600}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;z-index:20;width:max-content;max-width:90%}
+.welcome{max-width:620px;margin:0 auto;padding-top:6vh}.welcome h1{font-size:clamp(2.4rem,9vw,4rem)}.welcome mark{background:var(--mark);color:inherit;padding:0 .1em}
+</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#18213a"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"></head><body>
+<div id="app"></div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>FocusFlow needs JavaScript.</noscript>
+<script>/* FocusFlow core: pure data + scheduling logic (browser and Node) */
+(function (root) {
+'use strict';
+const DAY = 864e5, MIN_CHUNK = 15;
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const utc = s => { const [y,m,d] = s.split('-').map(Number); return Date.UTC(y,m-1,d); };
+const addDays = (s,n) => new Date(utc(s)+n*DAY).toISOString().slice(0,10);
+const diffDays = (a,b) => Math.round((utc(b)-utc(a))/DAY);
+const weekday = s => new Date(utc(s)).getUTCDay();
+const isDate = s => typeof s==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && addDays(s,0)===s;
+let seq = 0;
+const uid = () => 'i' + Date.now().toString(36) + (seq++).toString(36) + Math.random().toString(36).slice(2,6);
+
+const blank = () => ({ v:1, name:'', onboarded:false,
+  settings:{ week:[120,120,120,120,120,120,120], session:45, rest:10, theme:'system', remind:'' },
+  subjects:[], chapters:[], sessions:[], skips:[] });
+
+const budget = (st,date) => st.settings.week[weekday(date)];
+const sum = (a,f) => a.reduce((n,x)=>n+f(x),0);
+const doneStudy = (st,cid) => sum(st.sessions.filter(s=>s.chapterId===cid && s.status==='done' && s.type==='study'), s=>s.minutes);
+const remaining = (st,c) => c.status==='completed' ? 0 : Math.max(0, c.minutes - Math.max(0, doneStudy(st,c.id) - (c.offset||0)));
+const load = (st,date,filter) => sum(st.sessions.filter(s=>s.date===date && s.status!=='missed' && (!filter||filter(s))), s=>s.minutes);
+
+/* Rebuilds every automatic session from `today`. Done, missed and user-pinned sessions survive. */
+function plan(st, today) {
+  const subj = new Map(st.subjects.map(s=>[s.id,s]));
+  const chap = new Map(st.chapters.map(c=>[c.id,c]));
+  const len = st.settings.session;
+  for (const s of st.sessions) if (s.status==='planned' && s.date<today) s.status='missed';
+  st.skips = st.skips.filter(k=>k.date>=today && chap.has(k.chapterId));
+
+  const left = new Map(st.chapters.map(c=>[c.id, remaining(st,c)]));
+  const used = {};
+  const kept = [];
+  for (const s of st.sessions) if (s.status!=='planned') { kept.push(s); if (s.status==='done') used[s.date]=(used[s.date]||0)+s.minutes; }
+  for (const s of st.sessions.filter(s=>s.status==='planned' && s.pinned).sort((a,b)=>a.date.localeCompare(b.date))) {
+    const c = chap.get(s.chapterId), exam = c && subj.get(c.subjectId).examDate;
+    if (!c || (exam && s.date>=exam) || (used[s.date]||0)+s.minutes > budget(st,s.date)) continue;
+    if (s.type==='study') { const r = left.get(c.id); if (!r) continue; s.minutes = Math.min(s.minutes,r); left.set(c.id, r-s.minutes); }
+    kept.push(s); used[s.date]=(used[s.date]||0)+s.minutes;
+  }
+  st.sessions = kept;
+
+  const exams = st.subjects.map(s=>s.examDate).filter(d=>d && d>today).sort();
+  let end = addDays(today,90);
+  if (exams.length && addDays(exams[exams.length-1],-1)>end) end = addDays(exams[exams.length-1],-1);
+  if (diffDays(today,end)>730) end = addDays(today,730);
+  const days = []; for (let d=today; d<=end; d=addDays(d,1)) days.push(d);
+
+  const skipped = (cid,d,type) => st.skips.some(k=>k.chapterId===cid && k.date===d && k.type===type);
+  const missed = new Set(st.sessions.filter(s=>s.status==='missed').map(s=>s.chapterId));
+  const add = (c,date,minutes,type) => { st.sessions.push({id:uid(),chapterId:c.id,date,minutes,type,status:'planned',pinned:false}); used[date]=(used[date]||0)+minutes; };
+
+  /* capacity before each exam, used to measure pressure */
+  const cum = [0]; for (const d of days) cum.push(cum[cum.length-1] + Math.max(0, budget(st,d)-(used[d]||0)));
+  const capacity = (from,exam) => { const a=diffDays(today,from), b=Math.min(days.length,diffDays(today,exam)); return b>a ? cum[b]-cum[a] : 0; };
+
+  function studyPass(reserve) {
+    for (const d of days) {
+      const keepBack = reserve && st.subjects.some(s=>s.examDate && s.examDate>d && diffDays(d,s.examDate)<=3) ? Math.floor(budget(st,d)*0.35) : 0;
+      for (;;) {
+        const free = budget(st,d) - (used[d]||0) - keepBack;
+        if (free<=0) break;
+        const need = {};
+        for (const c of st.chapters) need[c.subjectId]=(need[c.subjectId]||0)+left.get(c.id);
+        const today_ = st.sessions.filter(s=>s.date===d && s.status!=='missed');
+        let best=null, bestScore=-1, bestMin=0;
+        for (const c of st.chapters) {
+          const r = left.get(c.id), s = subj.get(c.subjectId);
+          if (!r || (s.examDate && d>=s.examDate) || skipped(c.id,d,'study')) continue;
+          let m = Math.min(len,r,free);
+          if (r<=len+MIN_CHUNK-1 && r<=free) m = r;
+          else if (r-m>0 && r-m<MIN_CHUNK) m = r-MIN_CHUNK;
+          if (m < Math.min(MIN_CHUNK,r)) continue;
+          const daysLeft = s.examDate ? diffDays(d,s.examDate) : 90;
+          const repeat = today_.some(x=>x.chapterId===c.id && x.type==='study');
+          if (repeat && !(s.examDate && r > (daysLeft-1)*len)) continue;
+          const pressure = s.examDate ? need[s.id]/Math.max(1,capacity(d,s.examDate)) : 0.05;
+          const sameSubject = today_.filter(x=>chap.get(x.chapterId).subjectId===s.id).length;
+          const score = (pressure + 3/(daysLeft+2)) * [1,1.25,1.5][c.difficulty-1] * [0.75,1,1.35][s.priority-1]
+            * (c.status==='in_progress'?1.15:1) * (missed.has(c.id)?1.2:1) * Math.pow(0.6,sameSubject) * (repeat?0.5:1);
+          if (score>bestScore) { best=c; bestScore=score; bestMin=m; }
+        }
+        if (!best) break;
+        add(best,d,bestMin,'study'); left.set(best.id, left.get(best.id)-bestMin);
+      }
+    }
+  }
+  function revisionPass() {
+    const order = st.chapters.filter(c=>{ const e=subj.get(c.subjectId).examDate; return e && e>today; })
+      .sort((a,b)=>subj.get(a.subjectId).examDate.localeCompare(subj.get(b.subjectId).examDate) || b.difficulty-a.difficulty);
+    for (const c of order) {
+      const exam = subj.get(c.subjectId).examDate, from = addDays(exam,-7);
+      if (left.get(c.id)>0 || st.sessions.some(s=>s.chapterId===c.id && s.type==='revision' && s.status!=='missed' && s.date>=from)) continue;
+      const lastStudy = st.sessions.filter(s=>s.chapterId===c.id && s.type==='study' && s.status!=='missed').reduce((m,s)=>s.date>m?s.date:m,'');
+      const m = Math.min(len, Math.max(MIN_CHUNK, Math.round(c.minutes*0.3/5)*5));
+      let pick=null, room=0;
+      for (let d=addDays(exam,-1); d>=today && d>=from && d>lastStudy; d=addDays(d,-1)) {
+        const free = budget(st,d)-(used[d]||0);
+        if (free>=m && free>room && !skipped(c.id,d,'revision')) { pick=d; room=free; }
+      }
+      if (pick) add(c,pick,m,'revision');
+    }
+  }
+  studyPass(true); revisionPass(); studyPass(false); revisionPass();
+  return st;
+}
+
+/* Honest report of work that does not fit before an exam */
+function warnings(st, today) {
+  const out = [];
+  for (const s of st.subjects) {
+    if (!s.examDate) continue;
+    let short = 0, noRev = 0;
+    for (const c of st.chapters.filter(c=>c.subjectId===s.id)) {
+      const mine = st.sessions.filter(x=>x.chapterId===c.id && x.status==='planned');
+      short += Math.max(0, remaining(st,c) - sum(mine.filter(x=>x.type==='study'),x=>x.minutes));
+      if (s.examDate>today && !st.sessions.some(x=>x.chapterId===c.id && x.type==='revision' && x.status!=='missed' && x.date>=addDays(s.examDate,-7))) noRev++;
+    }
+    if (short && diffDays(today,s.examDate)<=730) out.push({subjectId:s.id,type:'short',minutes:short});
+    else if (noRev) out.push({subjectId:s.id,type:'revision',count:noRev});
+  }
+  return out;
+}
+
+function syncStatus(st, cid) {
+  const c = st.chapters.find(c=>c.id===cid); if (!c) return;
+  const done = Math.max(0, doneStudy(st,cid)-(c.offset||0));
+  c.status = done>=c.minutes ? 'completed' : done>0 ? 'in_progress' : 'not_started';
+}
+function setDone(st, id, done, today) {
+  const s = st.sessions.find(s=>s.id===id); if (!s) return;
+  if (done) { if (s.date>today) s.date=today; s.status='done'; }
+  else s.status = s.date<today ? 'missed' : 'planned';
+  if (s.type==='study') syncStatus(st,s.chapterId);
+}
+function setStatus(st, c, status) {
+  if (status!=='completed' && remaining(st,{...c,status})===0) c.offset = doneStudy(st,c.id);
+  c.status = status;
+}
+/* Add, move or resize a session. Returns an error message, or '' on success. */
+function place(st, {id,chapterId,date,minutes}, today) {
+  const old = id && st.sessions.find(s=>s.id===id);
+  const c = st.chapters.find(c=>c.id===(old?old.chapterId:chapterId));
+  if (!c) return 'Choose a chapter.';
+  const s = st.subjects.find(s=>s.id===c.subjectId);
+  if (!isDate(date) || date<today) return 'Choose today or a later date.';
+  if (diffDays(today,date)>730) return 'Choose a date within two years.';
+  if (s.examDate && date>=s.examDate) return 'Choose a date before the exam.';
+  if (!Number.isInteger(minutes) || minutes<5 || minutes>240) return 'Duration must be 5 to 240 minutes.';
+  const type = old ? old.type : 'study';
+  if (type==='study') {
+    const other = sum(st.sessions.filter(x=>x.chapterId===c.id && x.id!==id && x.status==='planned' && x.pinned && x.type==='study'), x=>x.minutes);
+    const open = remaining(st,c)-other;
+    if (open<=0) return 'This chapter has no unplanned study time left.';
+    if (minutes>open) return `Only ${open} minutes are left for this chapter.`;
+  }
+  const taken = load(st,date,x=>x.id!==id && (x.status==='done'||x.pinned));
+  if (taken+minutes > budget(st,date)) return `That day has ${Math.max(0,budget(st,date)-taken)} free minutes. Shorten the session or pick another day.`;
+  if (old && old.status==='planned' && old.date!==date) st.skips.push({chapterId:c.id,date:old.date,type});
+  st.skips = st.skips.filter(k=>!(k.chapterId===c.id && k.date===date && k.type===type));
+  const next = {id:old?old.id:uid(),chapterId:c.id,date,minutes,type,status:'planned',pinned:true};
+  if (old && old.status==='planned') Object.assign(old,next);
+  else { if (old) next.id=uid(); st.sessions.push(next); }
+  plan(st,today); return '';
+}
+function remove(st, id, today) {
+  const s = st.sessions.find(s=>s.id===id); if (!s) return;
+  if (s.status==='planned') st.skips.push({chapterId:s.chapterId,date:s.date,type:s.type});
+  st.sessions = st.sessions.filter(x=>x!==s);
+  if (s.status==='done' && s.type==='study') syncStatus(st,s.chapterId);
+  plan(st,today);
+}
+function streak(st, today) {
+  const days = new Set(st.sessions.filter(s=>s.status==='done').map(s=>s.date));
+  let d = days.has(today) ? today : addDays(today,-1), n=0;
+  while (days.has(d)) { n++; d=addDays(d,-1); }
+  return n;
+}
+function progress(st, subjectId) {
+  const cs = st.chapters.filter(c=>!subjectId||c.subjectId===subjectId);
+  const total = sum(cs,c=>c.minutes);
+  return total ? Math.floor(sum(cs,c=>c.minutes-remaining(st,c))/total*100) : 0;
+}
+
+/* Rebuild a trusted state from untrusted JSON (storage or imported backup). */
+function sanitize(raw) {
+  if (!raw || typeof raw!=='object' || raw.v!==1 || !Array.isArray(raw.subjects) || !Array.isArray(raw.chapters) || !Array.isArray(raw.sessions)) throw new Error('This is not a FocusFlow backup.');
+  const int = (v,a,b,d) => Number.isFinite(+v) ? Math.min(b,Math.max(a,Math.round(+v))) : d;
+  const text = (v,n) => String(v==null?'':v).slice(0,n);
+  const okId = v => typeof v==='string' && /^[a-z0-9]{1,40}$/i.test(v);
+  const one = (v,list,d) => list.includes(v)?v:d;
+  const st = blank(), g = raw.settings||{};
+  st.name = text(raw.name,40); st.onboarded = !!raw.onboarded;
+  st.settings = { week: st.settings.week.map((d,i)=>int(g.week&&g.week[i],0,720,d)), session:int(g.session,15,120,45), rest:int(g.rest,0,30,10),
+    theme:one(g.theme,['system','light','dark'],'system'), remind:/^([01]\d|2[0-3]):[0-5]\d$/.test(g.remind)?g.remind:'' };
+  const seen = new Set(), fresh = id => okId(id) && !seen.has(id) && !!seen.add(id);
+  for (const s of raw.subjects.slice(0,100)) if (s && fresh(s.id)) st.subjects.push({id:s.id,name:text(s.name,60)||'Untitled',examDate:isDate(s.examDate)?s.examDate:'',priority:int(s.priority,1,3,2),color:int(s.color,0,5,0)});
+  const sids = new Set(st.subjects.map(s=>s.id));
+  for (const c of raw.chapters.slice(0,2000)) if (c && sids.has(c.subjectId) && fresh(c.id)) st.chapters.push({id:c.id,subjectId:c.subjectId,name:text(c.name,80)||'Untitled',difficulty:int(c.difficulty,1,3,2),minutes:int(c.minutes,5,3000,90),status:one(c.status,['not_started','in_progress','completed'],'not_started'),offset:int(c.offset,0,1e6,0)});
+  const cids = new Set(st.chapters.map(c=>c.id));
+  for (const s of raw.sessions.slice(0,20000)) if (s && cids.has(s.chapterId) && isDate(s.date) && fresh(s.id)) st.sessions.push({id:s.id,chapterId:s.chapterId,date:s.date,minutes:int(s.minutes,1,720,30),type:one(s.type,['study','revision'],'study'),status:one(s.status,['planned','done','missed'],'planned'),pinned:!!s.pinned});
+  for (const k of (Array.isArray(raw.skips)?raw.skips:[]).slice(0,2000)) if (k && cids.has(k.chapterId) && isDate(k.date)) st.skips.push({chapterId:k.chapterId,date:k.date,type:one(k.type,['study','revision'],'study')});
+  return st;
+}
+
+const api = {iso,addDays,diffDays,weekday,isDate,uid,blank,budget,load,remaining,plan,warnings,setDone,setStatus,place,remove,streak,progress,sanitize};
+if (typeof module!=='undefined') module.exports = api; else root.FF = api;
+})(this);
+</script>
+<script>(function () {
+'use strict';
+const F = window.FF, KEY = 'focusflow.v1';
+const $ = (q,el=document) => el.querySelector(q);
+const esc = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = () => F.iso(new Date());
+const fmt = (d,o={weekday:'short',day:'numeric',month:'short'}) => new Date(d+'T00:00:00Z').toLocaleDateString('en-IN',{timeZone:'UTC',...o});
+const dur = m => m<60 ? `${m} min` : `${Math.floor(m/60)} h${m%60?` ${m%60} min`:''}`;
+const total = a => a.reduce((n,s)=>n+s.minutes,0);
+const DIFF=['','Easy','Medium','Hard'], PRI=['','Low','Normal','High'], STATUS={not_started:'Not started',in_progress:'In progress',completed:'Completed'}, DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+let st = F.blank(), storageOk = true, corrupt = '', day = today();
+let view = 'today', step = 0, calMode = 'week', cursor = day, picked = day;
+
+function load() {
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); } catch { storageOk = false; }
+  if (!raw) return;
+  try { st = F.sanitize(JSON.parse(raw)); }
+  catch { corrupt = raw; try { localStorage.setItem(KEY+'.damaged', raw); } catch {} }
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); storageOk = true; } catch { storageOk = false; } }
+function commit(msg, replan=true) { if (replan) F.plan(st,today()); save(); render(); if (msg) toast(msg); }
+let toastTimer;
+function toast(msg) { const t=$('#toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.hidden=true,3000); }
+const chapter = id => st.chapters.find(c=>c.id===id), subject = id => st.subjects.find(s=>s.id===id);
+const options = (list,sel) => list.map(([v,l])=>`<option value="${esc(v)}"${String(v)===String(sel)?' selected':''}>${esc(l)}</option>`).join('');
+const field = (label,html) => `<label>${label}${html}</label>`;
+const num = (name,v,min,max) => `<input name="${name}" id="f-${name}" type="number" inputmode="numeric" min="${min}" max="${max}" step="1" value="${v}" required>`;
+const btn = (act,label,cls='',data='') => `<button type="button" class="${cls}" data-act="${act}" ${data}>${label}</button>`;
+
+/* dialogs */
+function modal(title, body, ok, submit, danger) {
+  const d = $('#dlg');
+  d.innerHTML = `<form novalidate><h2>${esc(title)}</h2>${body}<p class="error" role="alert"></p><div class="row between">${btn('close','Cancel','link')}<button class="${danger?'danger':'primary'}">${ok}</button></div></form>`;
+  $('form',d).onsubmit = e => {
+    e.preventDefault(); const f = e.target;
+    const bad = [...f.elements].find(x=>x.willValidate && !x.validity.valid);
+    if (bad) { $('.error',f).textContent = `Check “${bad.closest('label')?.firstChild.textContent||'this field'}”: ${bad.validationMessage}`; bad.focus(); return; }
+    const err = submit(Object.fromEntries(new FormData(f)));
+    if (err) $('.error',f).textContent = err; else d.close();
+  };
+  d.showModal();
+}
+const confirmBox = (title,text,ok,fn) => modal(title,`<p>${esc(text)}</p>`,ok,()=>{fn();},true);
+
+function subjectForm(id) {
+  const s = subject(id)||{name:'',examDate:'',priority:2};
+  modal(id?'Edit subject':'Add subject',
+    field('Subject name',`<input name="name" maxlength="60" required value="${esc(s.name)}">`)+
+    `<div class="fields">${field('Exam date (optional)',`<input name="examDate" type="date" min="${id&&s.examDate&&s.examDate<today()?s.examDate:today()}" max="${F.addDays(today(),730)}" value="${s.examDate}">`)}${field('Priority',`<select name="priority">${options([[1,'Low'],[2,'Normal'],[3,'High']],s.priority)}</select>`)}</div>`,
+    id?'Save subject':'Add subject', v => {
+      const name = v.name.trim(); if (!name) return 'Enter a subject name.';
+      if (st.subjects.some(x=>x.id!==id && x.name.toLowerCase()===name.toLowerCase())) return 'You already have a subject with this name.';
+      if (!id && st.subjects.length>=100) return 'You have reached the limit of 100 subjects.';
+      const data = {name,examDate:v.examDate,priority:+v.priority};
+      if (id) Object.assign(subject(id),data); else st.subjects.push({id:F.uid(),color:st.subjects.length%6,...data});
+      commit(id?'Subject saved':'Subject added. Now add its chapters.');
+    });
+}
+function chapterForm(sid,id) {
+  if (!st.subjects.length) return subjectForm();
+  const c = chapter(id)||{subjectId:sid||st.subjects[0].id,name:'',difficulty:2,minutes:90,status:'not_started'};
+  modal(id?'Edit chapter':'Add chapters',
+    field('Subject',`<select name="subjectId">${options(st.subjects.map(s=>[s.id,s.name]),c.subjectId)}</select>`)+
+    (id ? field('Chapter name',`<input name="name" maxlength="80" required value="${esc(c.name)}">`)
+        : field('Chapter names, one per line',`<textarea name="name" required></textarea>`))+
+    `<div class="fields">${field('Difficulty',`<select name="difficulty">${options([[1,'Easy'],[2,'Medium'],[3,'Hard']],c.difficulty)}</select>`)}${field(id?'Total study minutes':'Study minutes for each',num('minutes',c.minutes,5,3000))}${id?field('Status',`<select name="status">${options(Object.entries(STATUS),c.status)}</select>`):''}</div>`,
+    id?'Save chapter':'Add chapters', v => {
+      const names = (id?[v.name]:v.name.split('\n')).map(n=>n.trim().slice(0,80)).filter(Boolean);
+      if (!names.length) return 'Enter a chapter name.';
+      const taken = new Set(st.chapters.filter(x=>x.subjectId===v.subjectId && x.id!==id).map(x=>x.name.toLowerCase()));
+      for (const n of names) { if (taken.has(n.toLowerCase())) return `“${n}” is already in this subject.`; taken.add(n.toLowerCase()); }
+      if (st.chapters.length+(id?0:names.length)>2000) return 'You have reached the limit of 2000 chapters.';
+      const data = {subjectId:v.subjectId,difficulty:+v.difficulty,minutes:+v.minutes};
+      if (id) {
+        const ch = chapter(id), changed = v.status!==ch.status;
+        Object.assign(ch,data,{name:names[0]});
+        if (changed) F.setStatus(st,ch,v.status);
+        else if (ch.status==='completed' && F.remaining(st,{...ch,status:'in_progress'})>0) ch.status='in_progress';
+      } else names.forEach(name=>st.chapters.push({id:F.uid(),name,status:'not_started',offset:0,...data}));
+      commit(id?'Chapter saved':`${names.length} chapter${names.length>1?'s':''} added`);
+    });
+}
+function sessionForm(id,date) {
+  const s = st.sessions.find(x=>x.id===id);
+  const open = st.chapters.filter(c=>F.remaining(st,c)>0);
+  if (!s && !open.length) { toast('Add a chapter with study time left first.'); return chapterForm(); }
+  const when = s && s.date>=today() ? s.date : (date&&date>=today()?date:today());
+  modal(s?(s.status==='missed'?'Reschedule session':'Edit session'):'Add study session',
+    (s?`<p><b>${esc(chapter(s.chapterId).name)}</b></p>`:field('Chapter',`<select name="chapterId">${options(open.map(c=>[c.id,`${subject(c.subjectId).name}: ${c.name}`]))}</select>`))+
+    `<div class="fields">${field('Date',`<input name="date" type="date" required min="${today()}" value="${when}">`)}${field('Minutes',num('minutes',s?Math.max(5,Math.min(240,s.minutes)):30,5,240))}</div><p class="muted small">Sessions you set stay fixed. The rest of the plan adjusts around them.</p>`,
+    'Save session', v => { const err = F.place(st,{id,chapterId:v.chapterId,date:v.date,minutes:+v.minutes},today()); if (err) return err; commit('Session saved',false); });
+}
+
+/* shared pieces */
+const color = c => `style="--c:var(--c${subject(c.subjectId).color})"`;
+function sessionList(list, breaks) {
+  return `<ul class="list">${list.map((s,i)=>{
+    const c = chapter(s.chapterId), done = s.status==='done', d = `data-id="${s.id}"`;
+    const gap = breaks && st.settings.rest && i && !done && list[i-1].status!=='done' ? `<li class="break">${st.settings.rest} min break</li>` : '';
+    return gap+`<li class="${done?'done':''}" ${color(c)}>
+    ${s.date<=today()||done?btn('done',done?'✓':'','check',`${d} aria-pressed="${done}" aria-label="${done?'Undo completion of':'Mark complete:'} ${esc(c.name)}"`):'<span class="dot"></span>'}
+    <div class="grow"><div class="title"><b>${esc(c.name)}</b></div><div class="small muted"><span class="dot" style="display:inline-block"></span> ${esc(subject(c.subjectId).name)} · ${dur(s.minutes)}
+    ${s.type==='revision'?'<span class="tag rev">Revision</span>':''} ${s.status==='missed'?'<span class="tag bad">Missed</span>':done?'<span class="tag good">Done</span>':''} ${s.pinned&&!done?'<span class="tag">Fixed by you</span>':''}</div></div>
+    <div class="row">${done?'':btn('edit',s.status==='missed'?'Reschedule':'Edit','link',d)}${btn('remove','Remove','link danger',d)}</div></li>`;}).join('')}</ul>`;
+}
+function warningHtml() {
+  const w = F.warnings(st,today());
+  const past = st.subjects.filter(s=>s.examDate&&s.examDate<=today()&&st.chapters.some(c=>c.subjectId===s.id&&F.remaining(st,c)));
+  const items = w.map(x=>{const s=subject(x.subjectId); return x.type==='short'?`<b>${esc(s.name)}</b>: ${dur(x.minutes)} of study will not fit before ${fmt(s.examDate)}. Add daily time, lower chapter estimates, or move the exam date.`:`<b>${esc(s.name)}</b>: no free time for revising ${x.count} chapter${x.count>1?'s':''} before the exam.`;})
+    .concat(past.map(s=>`<b>${esc(s.name)}</b>: the exam date has arrived or passed, so nothing new is planned. Update the date if it changed.`));
+  return items.length?`<div class="notice small" role="status">${items.map(i=>`<p>${i}</p>`).join('')}</div>`:'';
+}
+const empty = (title,text,actions) => `<div class="empty"><h2>${title}</h2><p class="muted">${text}</p><div class="row">${actions}</div></div>`;
+
+const views = {
+today() {
+  const t = today(), list = st.sessions.filter(s=>s.date===t&&s.status!=='missed').sort((a,b)=>(a.status!=='done')-(b.status!=='done'));
+  const done = list.filter(s=>s.status==='done'), h = new Date().getHours();
+  const cap = Math.max(F.budget(st,t),total(list),1);
+  const missed = st.sessions.filter(s=>s.status==='missed' && s.date>=F.addDays(t,-7) && F.remaining(st,chapter(s.chapterId))>0).sort((a,b)=>b.date.localeCompare(a.date));
+  const exams = st.subjects.filter(s=>s.examDate>=t).sort((a,b)=>a.examDate.localeCompare(b.examDate));
+  const next = st.sessions.filter(s=>s.date>t&&s.status==='planned').sort((a,b)=>a.date.localeCompare(b.date))[0];
+  let body;
+  if (!st.subjects.length) body = empty('What are you studying?','Add a subject and its chapters. Your plan for today appears here.',btn('add-subject','Add subject','primary'));
+  else if (!st.chapters.length) body = empty('Add your chapters','The planner needs chapters and time estimates.',btn('add-chapter','Add chapters','primary'));
+  else if (list.length) body = sessionList(list,true);
+  else body = empty('Nothing planned today', F.budget(st,t)===0?'Your study time for today is set to zero. Enjoy the day off, or change it in Settings.':next?`Your next session is on ${fmt(next.date)}.`:F.progress(st)===100?'Every chapter is complete.':'No work fits today. Check exam dates and chapter time estimates.',btn('add-session','Add a session'));
+  return `<section><p class="muted">${fmt(t,{weekday:'long',day:'numeric',month:'long'})}</p><h1>${h<12?'Good morning':h<17?'Good afternoon':'Good evening'}${st.name?', '+esc(st.name):''}</h1></section>
+  <section class="panel" aria-label="Today at a glance"><div class="stats"><div><b>${dur(total(list))}</b><span class="muted small">planned today (${dur(F.budget(st,t))} goal)</span></div><div><b>${done.length}</b><span class="muted small">completed</span></div><div><b>${list.length-done.length}</b><span class="muted small">remaining</span></div><div><b>${F.streak(st,t)}</b><span class="muted small">day streak</span></div></div>
+  <div class="ruler" role="img" aria-label="${dur(total(done))} done of ${dur(total(list))} planned">${list.map(s=>`<i ${color(chapter(s.chapterId)).replace('style="',`class="${s.status==='done'?'':'todo'}" style="width:${s.minutes/cap*100}%;`)}></i>`).join('')}</div>
+  <div class="row between small"><span>Overall progress</span><b>${F.progress(st)}%</b></div><div class="bar"><i style="width:${F.progress(st)}%"></i></div></section>
+  ${warningHtml()}
+  <div class="cols"><section><div class="row between"><h2>What to study today</h2></div>${body}
+    <div class="row">${btn('add-session','Add session','primary')}${btn('add-chapter','Add chapters')}${btn('add-subject','Add subject')}</div>
+    ${missed.length?`<h2>Missed this week</h2><p class="muted small">Unfinished study time is already spread over coming days. Tick one if you did study it.</p>${sessionList(missed)}`:''}</section>
+  <section><h2>Exam countdown</h2>${exams.length?`<ul class="list">${exams.map(s=>{const n=F.diffDays(t,s.examDate);return `<li style="--c:var(--c${s.color})"><span class="dot"></span><div class="grow"><b>${esc(s.name)}</b><div class="small muted">${fmt(s.examDate)} · ${F.progress(st,s.id)}% done</div></div><b>${n?`${n} day${n>1?'s':''}`:'Today'}</b></li>`}).join('')}</ul>`:'<p class="muted">No upcoming exam dates. Add one to a subject to get a countdown and revision sessions.</p>'}</section></div>`;
+},
+subjects() {
+  return `<section class="row between"><h1>Subjects</h1>${btn('add-subject','Add subject','primary')}</section>${warningHtml()}${st.subjects.length?st.subjects.map(s=>{
+    const cs=st.chapters.filter(c=>c.subjectId===s.id), d=`data-id="${s.id}"`;
+    return `<section style="--c:var(--c${s.color})"><div class="row between"><div class="grow"><h2><span class="dot" style="display:inline-block"></span> ${esc(s.name)}</h2><p class="muted small">${s.examDate?'Exam '+fmt(s.examDate,{day:'numeric',month:'short',year:'numeric'}):'No exam date'} · ${PRI[s.priority]} priority · ${F.progress(st,s.id)}% done</p></div><div class="row">${btn('add-chapter','Add chapters','',d)}${btn('edit-subject','Edit','link',d)}${btn('del-subject','Delete','link danger',d)}</div></div><div class="bar"><i style="width:${F.progress(st,s.id)}%"></i></div>
+    ${cs.length?`<ul class="list">${cs.map(c=>`<li><div class="grow"><b>${esc(c.name)}</b><div class="small muted">${DIFF[c.difficulty]} · ${dur(c.minutes)} total · ${dur(F.remaining(st,c))} left</div></div><select style="width:auto" data-status="${c.id}" id="st-${c.id}" aria-label="Status of ${esc(c.name)}">${options(Object.entries(STATUS),c.status)}</select>${btn('edit-chapter','Edit','link',`data-id="${c.id}"`)}${btn('del-chapter','Delete','link danger',`data-id="${c.id}"`)}</li>`).join('')}</ul>`:'<p class="muted">No chapters yet.</p>'}</section>`;}).join(''):empty('No subjects yet','Add your first subject, then list its chapters.',btn('add-subject','Add subject','primary'))}`;
+},
+calendar() {
+  const monday = d => F.addDays(d,-((F.weekday(d)+6)%7));
+  const first = calMode==='week'?monday(cursor):monday(cursor.slice(0,8)+'01');
+  let n = 7; if (calMode==='month') { const [y,m]=cursor.split('-').map(Number); const last=`${cursor.slice(0,8)}${new Date(Date.UTC(y,m,0)).getUTCDate()}`; n=F.diffDays(first,monday(last))+7; }
+  const t=today(), cells = Array.from({length:n},(_,i)=>{
+    const d=F.addDays(first,i), ss=st.sessions.filter(s=>s.date===d), count=k=>ss.filter(s=>s.status===k).length, exam=st.subjects.filter(s=>s.examDate===d);
+    const label = `${fmt(d)}: ${count('done')} done, ${count('planned')} upcoming, ${count('missed')} missed${exam.length?', exam':''}`;
+    return `<button type="button" data-act="pick" data-date="${d}" aria-pressed="${d===picked}" aria-label="${label}" class="${d===t?'today ':''}${calMode==='month'&&d.slice(0,7)!==cursor.slice(0,7)?'out':''}"><span style="font-size:.9rem;color:inherit">${+d.slice(8)}</span>${count('done')?`<small class="good">✓${count('done')}</small>`:''}${count('planned')?`<small class="acc">●${count('planned')}</small>`:''}${count('missed')?`<small class="bad">✕${count('missed')}</small>`:''}${exam.length?'<small class="tag rev">Exam</small>':''}</button>`;}).join('');
+  const list = st.sessions.filter(s=>s.date===picked), ex = st.subjects.filter(s=>s.examDate===picked);
+  return `<section><div class="row between"><h1>Calendar</h1><div class="row">${btn('mode','Week',calMode==='week'?'primary':'','data-mode="week"')}${btn('mode','Month',calMode==='month'?'primary':'','data-mode="month"')}</div></div>
+  <div class="row between">${btn('move','‹ Previous','', 'data-dir="-1"')}<h2>${calMode==='month'?fmt(cursor,{month:'long',year:'numeric'}):`${fmt(first,{day:'numeric',month:'short'})} to ${fmt(F.addDays(first,6),{day:'numeric',month:'short'})}`}</h2>${btn('move','Next ›','','data-dir="1"')}</div>
+  <div class="cal">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<span>${d}</span>`).join('')}${cells}</div>
+  <div class="row between small"><span><span class="good">✓ completed</span> · <span class="acc">● upcoming</span> · <span class="bad">✕ missed</span></span>${btn('now','Go to today','link')}</div></section>
+  <section><div class="row between"><h2>${fmt(picked,{weekday:'long',day:'numeric',month:'long'})}</h2>${picked>=t?btn('add-session','Add session','',`data-date="${picked}"`):''}</div>${ex.map(s=>`<p><span class="tag rev">Exam</span> ${esc(s.name)}</p>`).join('')}${list.length?sessionList(list):'<p class="muted">No sessions on this day.</p>'}</section>`;
+},
+progress() {
+  const t=today(), done=st.sessions.filter(s=>s.status==='done'), on=(a,b)=>total(done.filter(s=>s.date>=a&&s.date<=b));
+  const days=Array.from({length:7},(_,i)=>{const d=F.addDays(t,i-6); return {l:fmt(d,{weekday:'short'}),d:on(d,d),p:total(st.sessions.filter(s=>s.date===d))};});
+  const mon=F.addDays(t,-((F.weekday(t)+6)%7));
+  const weeks=Array.from({length:6},(_,i)=>{const a=F.addDays(mon,(i-5)*7); return {l:fmt(a,{day:'numeric',month:'short'}),d:on(a,F.addDays(a,6)),p:0};});
+  const chart=(data,label)=>{const max=Math.max(60,...data.map(x=>Math.max(x.d,x.p)));return `<div class="chart" role="img" aria-label="${label}: ${data.map(x=>`${x.l} ${(x.d/60).toFixed(1)} hours`).join(', ')}">${data.map(x=>`<div><b>${+(x.d/60).toFixed(1)}h</b><div class="col">${x.p?`<i class="p" style="height:${x.p/max*100}%"></i>`:''}<i class="d" style="height:${x.d/max*100}%"></i></div><span>${x.l}</span></div>`).join('')}</div>`;};
+  const active=days.filter(x=>x.d).length;
+  return `<section><h1>Progress</h1></section><section class="panel"><div class="stats"><div><b>${F.progress(st)}%</b><span class="muted small">of study time complete</span></div><div><b>${dur(total(done))}</b><span class="muted small">studied in total</span></div><div><b>${active}/7</b><span class="muted small">days studied this past week</span></div><div><b>${F.streak(st,t)}</b><span class="muted small">day streak</span></div></div></section>
+  ${done.length?'':'<p class="muted">Charts fill in as you tick off sessions.</p>'}
+  <div class="cols"><section class="panel"><h2>Last 7 days</h2>${chart(days,'Hours studied per day')}<p class="muted small">Solid: studied. Dashed: scheduled.</p></section><section class="panel"><h2>Hours per week</h2>${chart(weeks,'Hours studied per week, by week start')}</section></div>
+  <section><h2>By subject</h2>${st.subjects.length?`<ul class="list">${st.subjects.map(s=>{const cs=st.chapters.filter(c=>c.subjectId===s.id),p=F.progress(st,s.id);return `<li style="--c:var(--c${s.color})"><div class="grow"><div class="row between"><b>${esc(s.name)}</b><span class="small">${cs.filter(c=>c.status==='completed').length}/${cs.length} chapters · ${p}%</span></div><div class="bar"><i style="width:${p}%"></i></div></div></li>`}).join('')}</ul>`:'<p class="muted">Add subjects to see their progress.</p>'}</section>`;
+},
+options() {
+  const g=st.settings, can='Notification' in window;
+  return `<section><h1>Settings</h1></section><form id="settings" class="panel" novalidate><h2>Study time</h2><p class="muted small">Minutes of study you can give each day. Use 0 for a day off. Breaks are extra.</p>
+  <div class="fields">${DAYS.map((d,i)=>field(d,num('d'+i,g.week[i],0,720))).join('')}</div>
+  <div class="fields">${field('Longest session (minutes)',num('session',g.session,15,120))}${field('Break between sessions (minutes)',num('rest',g.rest,0,30))}${field('Your name (optional)',`<input name="name" id="f-name" maxlength="40" value="${esc(st.name)}">`)}</div><p class="error" role="alert"></p><div><button class="primary">Save and update plan</button></div></form>
+  <section class="panel"><h2>Appearance</h2>${field('Theme',`<select id="theme">${options([['system','Match device'],['light','Light'],['dark','Dark']],g.theme)}</select>`)}</section>
+  <section class="panel"><h2>Daily reminder</h2><p class="muted small">${can?'Works only while FocusFlow is open in a browser tab.':'This browser or view does not support notifications. Use a phone alarm instead.'}</p>${can?field('Remind me at',`<input type="time" id="remind" value="${g.remind}">`)+`<div class="row">${btn('remind-on','Turn on reminder')}${g.remind?btn('remind-off','Turn off','link'):''}</div>`:''}</section>
+  <section class="panel"><h2>Your data</h2><p class="muted small">Your study data stays in this browser on this device and is not uploaded. Clearing browser data erases it, so keep a backup.</p><div class="row">${btn('export','Back up data')}${btn('import','Restore backup')}${btn('replan','Rebuild plan')}${btn('reset','Erase everything','danger')}</div></section>`;
+}};
+
+function onboarding() {
+  if (step===0) return `<main class="welcome"><p class="muted"><b>FocusFlow</b></p><h1>Know exactly what to study <mark>today</mark>.</h1><p>List your chapters and exam dates. FocusFlow fits them into the time you have, adds revision before exams, and moves missed work forward.</p><div class="row">${btn('next','Set up my plan','primary')}${btn('skip','Skip and explore','link')}</div></main>`;
+  if (step===1) return `<main class="welcome"><h2>Step 1 of 2: your time</h2><form id="intro" class="panel" novalidate>${field('Your name (optional)',`<input name="name" id="f-name" maxlength="40" value="${esc(st.name)}">`)}${field('Study minutes per day',num('daily',st.settings.week[1],15,720))}<p class="muted small">You can set each weekday separately later in Settings.</p><p class="error" role="alert"></p><div class="row between">${btn('skip','Skip','link')}<button class="primary">Continue</button></div></form></main>`;
+  return `<main class="welcome"><h2>Step 2 of 2: subjects and chapters</h2><p class="muted">Add a subject with its exam date, then its chapters with difficulty and time needed.</p>${st.subjects.length?`<ul class="list">${st.subjects.map(s=>`<li><div class="grow"><b>${esc(s.name)}</b><div class="small muted">${s.examDate?fmt(s.examDate):'No exam date'} · ${st.chapters.filter(c=>c.subjectId===s.id).length} chapters</div></div>${btn('add-chapter','Add chapters','',`data-id="${s.id}"`)}</li>`).join('')}</ul>`:''}<div class="row">${btn('add-subject','Add subject',st.chapters.length?'':'primary')}${btn('skip',st.chapters.length?'Show my plan':'Finish later',st.chapters.length?'primary':'link')}</div></main>`;
+}
+function render() {
+  const root=document.documentElement;
+  if (st.settings.theme==='system') { if (root.dataset.ff) { delete root.dataset.theme; delete root.dataset.ff; } } else { root.dataset.theme=st.settings.theme; root.dataset.ff='1'; }
+  const alerts = (!storageOk?'<p class="notice" role="alert">This browser is blocking storage, so changes will be lost on refresh. Allow site data, or back up from Settings.</p>':'')+(corrupt?`<div class="notice" role="alert"><p>Saved data could not be read, so FocusFlow started empty. A copy was kept.</p>${btn('damaged','Show the saved copy','link')}</div>`:'');
+  $('#app').innerHTML = !st.onboarded ? `<div class="shell">${alerts}${onboarding()}</div>` :
+    `<nav aria-label="Main"><div class="brand">FocusFlow</div>${[['today','Today'],['subjects','Subjects'],['calendar','Calendar'],['progress','Progress'],['options','Settings']].map(([v,l])=>`<a href="#${v}"${v===view?' aria-current="page"':''}>${l}</a>`).join('')}</nav><div class="shell withnav">${alerts}<main>${views[view]()}</main></div>`;
+}
+function showText(title,text) { modal(title,field('Copy all of this text and keep it somewhere safe',`<textarea readonly id="out" rows="8">${esc(text)}</textarea>`)+btn('copy','Copy text'),'Close',()=>{}); }
+
+const actions = {
+  close:()=>$('#dlg').close(), next:()=>{step=1;render();}, skip:()=>{st.onboarded=true;view='today';location.hash='today';commit();},
+  'add-subject':()=>subjectForm(), 'edit-subject':d=>subjectForm(d.id), 'add-chapter':d=>chapterForm(d.id), 'edit-chapter':d=>chapterForm(null,d.id), 'add-session':d=>sessionForm(null,d.date), edit:d=>sessionForm(d.id),
+  done:d=>{ const s=st.sessions.find(x=>x.id===d.id); if(!s)return; const to=s.status!=='done', wasLater=s.status==='missed'; F.setDone(st,s.id,to,today()); commit(to?'Session completed':'Marked as not done', wasLater||!to&&s.status==='missed'); const b=$(`[data-act=done][data-id="${d.id}"]`); b&&b.focus(); },
+  remove:d=>confirmBox('Remove session?','It leaves this date. Unfinished study time is planned on another day if there is room.','Remove',()=>{F.remove(st,d.id,today());commit('Session removed',false);}),
+  'del-subject':d=>confirmBox(`Delete ${subject(d.id).name}?`,'Its chapters, sessions and study history are deleted. This cannot be undone.','Delete subject',()=>{ const ids=new Set(st.chapters.filter(c=>c.subjectId===d.id).map(c=>c.id)); st.subjects=st.subjects.filter(s=>s.id!==d.id); st.chapters=st.chapters.filter(c=>!ids.has(c.id)); st.sessions=st.sessions.filter(s=>!ids.has(s.chapterId)); commit('Subject deleted'); }),
+  'del-chapter':d=>confirmBox(`Delete ${chapter(d.id).name}?`,'Its sessions and study history are deleted. This cannot be undone.','Delete chapter',()=>{ st.chapters=st.chapters.filter(c=>c.id!==d.id); st.sessions=st.sessions.filter(s=>s.chapterId!==d.id); commit('Chapter deleted'); }),
+  mode:d=>{calMode=d.mode;cursor=picked;render();}, pick:d=>{picked=cursor=d.date;render();}, now:()=>{picked=cursor=today();render();},
+  move:d=>{ if(calMode==='week') cursor=F.addDays(cursor,7*d.dir); else { const [y,m]=cursor.split('-').map(Number); cursor=new Date(Date.UTC(y,m-1+ +d.dir,1)).toISOString().slice(0,10); } picked=cursor; render(); },
+  replan:()=>commit('Plan rebuilt. Completed and fixed sessions were kept.'),
+  reset:()=>confirmBox('Erase everything?','All subjects, sessions, history and settings on this device are deleted. This cannot be undone.','Erase everything',()=>{ try{localStorage.removeItem(KEY);localStorage.removeItem(KEY+'.damaged');}catch{} st=F.blank(); corrupt=''; step=0; view='today'; location.hash='today'; render(); }),
+  export:()=>showText('Back up data',JSON.stringify(st)),
+  damaged:()=>showText('Unreadable saved data',corrupt),
+  copy:()=>{ const t=$('#out'); const fallback=()=>{t.select();toast('Text selected. Copy it now.');}; navigator.clipboard?navigator.clipboard.writeText(t.value).then(()=>toast('Copied'),fallback):fallback(); },
+  import:()=>modal('Restore backup','<p>This replaces all current data.</p>'+field('Choose a backup file',`<input type="file" id="file" accept=".json,.txt,application/json">`)+field('Or paste the backup text','<textarea name="text" id="paste"></textarea>'),'Replace my data',v=>{
+    try { if (v.text.length>5e6) return 'That backup is too large.'; const next=F.sanitize(JSON.parse(v.text)); st=next; corrupt=''; commit('Backup restored'); } catch { return 'That is not a valid FocusFlow backup.'; } },true),
+  'remind-off':()=>{st.settings.remind='';commit('Reminder off',false);},
+  'remind-on':()=>{ const v=$('#remind').value; if(!v) return toast('Choose a time first.'); Promise.resolve(Notification.requestPermission()).then(p=>{ if(p!=='granted') return toast('Notifications are blocked. Allow them in browser settings.'); st.settings.remind=v; commit('Reminder on',false); }).catch(()=>toast('Notifications are not available here.')); }
+};
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(b) actions[b.dataset.act](b.dataset); });
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if (t.dataset.status) { F.setStatus(st,chapter(t.dataset.status),t.value); commit('Status updated'); }
+  if (t.id==='theme') { st.settings.theme=t.value; commit('Theme updated',false); }
+  if (t.id==='file' && t.files[0]) { if (t.files[0].size>5e6) return toast('That file is too large.'); t.files[0].text().then(x=>$('#paste').value=x,()=>toast('Could not read the file.')); }
+});
+document.addEventListener('submit',e=>{
+  const f=e.target; if (f.id!=='settings' && f.id!=='intro') return;
+  e.preventDefault();
+  const bad=[...f.elements].find(x=>x.willValidate&&!x.validity.valid);
+  if (bad) { $('.error',f).textContent=`Check “${bad.closest('label').firstChild.textContent}”: ${bad.validationMessage}`; bad.focus(); return; }
+  const v=Object.fromEntries(new FormData(f)); st.name=v.name.trim();
+  if (f.id==='intro') { st.settings.week=Array(7).fill(+v.daily); step=2; commit(); return; }
+  st.settings.week=DAYS.map((_,i)=>+v['d'+i]); st.settings.session=+v.session; st.settings.rest=+v.rest; commit('Settings saved. Plan updated.');
+});
+function route() { const h=location.hash.slice(1); view=Object.prototype.hasOwnProperty.call(views,h)?h:'today'; const d=$('#dlg'); if(d.open)d.close(); render(); window.scrollTo(0,0); }
+window.addEventListener('hashchange',route);
+window.addEventListener('storage',e=>{ if(e.key===KEY||e.key===null){ st=F.blank(); load(); if($('#dlg').open)$('#dlg').close(); render(); } });
+function newDay() { if (today()===day) return false; if (picked===day) picked=cursor=today(); day=today(); commit(); return true; }
+let reminded='';
+setInterval(()=>{ if(!$('#dlg').open) newDay(); const n=new Date(), hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+  if (st.settings.remind===hm && reminded!==today() && 'Notification' in window && Notification.permission==='granted') { reminded=today(); const o={body:'Time to check today’s study plan.'}, plain=()=>{try{new Notification('FocusFlow',o);}catch{}}; const sw=navigator.serviceWorker; sw&&sw.controller?sw.ready.then(r=>r.showNotification('FocusFlow',o)).catch(plain):plain(); } },20000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && !$('#dlg').open) newDay(); });
+load(); F.plan(st,today()); if (st.onboarded) save(); route();
+})();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body></html>
